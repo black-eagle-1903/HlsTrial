@@ -2,11 +2,13 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # needed to attach the APK to a release
 
 jobs:
   build:
@@ -21,15 +23,30 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.7'
+          gradle-version: '9.9.4'
 
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Set version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          RUN: ${{ github.run_number }}
+        run: |
+          if [ -n "$TAG" ]; then NAME="${TAG#v}"; else NAME="0.2-dev.$RUN"; fi
+          echo "VERSION_NAME=$NAME" >> "$GITHUB_ENV"
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon -PversionName="$VERSION_NAME" -PversionCode="${{ github.run_number }}"
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk HlsTrial.apk
+        run: cp app/build/outputs/apk/release/app-release.apk HlsTrial.apk
 
       - uses: actions/upload-artifact@v7
         with:
           name: HlsTrial-apk
           path: HlsTrial.apk
+
+      - name: Attach APK to the release
+        if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" HlsTrial.apk --clobber

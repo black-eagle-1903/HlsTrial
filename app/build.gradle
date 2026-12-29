@@ -2,20 +2,33 @@ plugins {
     id 'com.android.application'
 }
 
+// CI passes these: the tag gives the version name, the run number the version code.
+def ciVersionName = project.findProperty('versionName') ?: '0.2-local'
+def ciVersionCode = (project.findProperty('versionCode') ?: '1') as Integer
+
 android {
-    namespace 'com.example.hlstrial'
-    compileSdk 34
+    namespace = 'io.github.blackeagle1903.hlstrial'
+    compileSdk = 36
+    enableKotlin = false
 
     defaultConfig {
-        applicationId 'com.example.hlstrial'
-        minSdk 26
-        targetSdk 34
-        versionCode 1
-        versionName '0.1'
+        applicationId = 'io.github.blackeagle1903.hlstrial'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = ciVersionCode
+        versionName = ciVersionName
+    }
+
+    buildTypes {
+        release {
+            // Debug key on purpose: no keystore and no secrets for test builds.
+            signingConfig = signingConfigs.debug
+            minifyEnabled = false
+        }
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }
